@@ -22,8 +22,8 @@ impl PlanningItem {
         day.to_datetime(Time::midnight())
     }
 
-    /// The dishes eaten most often up to today, counting "Pasta" and " pasta" as one, and skipping "/"...
-    pub async fn popular_meals(section: &str, limit: i64) -> laravel::Result<Vec<PopularMeal>> {
+    /// A section's most used values up to today, counting "Pasta" and " pasta" as one, and skipping "/"...
+    pub async fn popular(section: &str, limit: i64) -> laravel::Result<Vec<PopularValue>> {
         let today = Self::stored_date(laravel::time::today());
 
         db::query!(
@@ -35,7 +35,7 @@ impl PlanningItem {
             ORDER BY times DESC, name
             LIMIT {limit}"
         )
-        .select_as::<PopularMeal>()
+        .select_as::<PopularValue>()
         .await
     }
 
@@ -65,7 +65,7 @@ pub struct Summary<'a> {
 }
 
 #[derive(Serialize, db::FromRow)]
-pub struct PopularMeal {
+pub struct PopularValue {
     pub name: String,
     pub times: i64,
 }

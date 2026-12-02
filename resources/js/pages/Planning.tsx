@@ -9,9 +9,10 @@ interface Day {
 interface Props {
     sections: string[];
     days: Day[];
+    suggestions: Record<string, string[]>;
 }
 
-export default function Planning({ sections, days }: Props) {
+export default function Planning({ sections, days, suggestions }: Props) {
     return (
         <>
             <Head title="EZPlanner" />
@@ -36,19 +37,32 @@ export default function Planning({ sections, days }: Props) {
                         <h2 className="border-b border-current pb-0.5">{formatDay(day.date)}</h2>
 
                         {sections.map((section) => (
-                            <label key={section} className="flex items-start gap-2">
-                                <span className="w-20 shrink-0 pt-0.5">{section}</span>
-                                <Entry date={day.date} section={section} initial={day.values[section] ?? ''} />
+                            <label key={section} className="flex items-center gap-2">
+                                <span className="w-20 shrink-0">{section}</span>
+                                <Entry
+                                    date={day.date}
+                                    section={section}
+                                    initial={day.values[section] ?? ''}
+                                    list={suggestionsId(sections, section)}
+                                />
                             </label>
                         ))}
                     </section>
+                ))}
+
+                {sections.map((section) => (
+                    <datalist key={section} id={suggestionsId(sections, section)}>
+                        {(suggestions[section] ?? []).map((suggestion) => (
+                            <option key={suggestion} value={suggestion} />
+                        ))}
+                    </datalist>
                 ))}
             </main>
         </>
     );
 }
 
-function Entry({ date, section, initial }: { date: string; section: string; initial: string }) {
+function Entry({ date, section, initial, list }: { date: string; section: string; initial: string; list: string }) {
     const [value, setValue] = useState(initial);
     const saved = useRef(initial);
 
@@ -68,13 +82,19 @@ function Entry({ date, section, initial }: { date: string; section: string; init
     }, [date, section, value]);
 
     return (
-        <textarea
-            rows={1}
+        <input
+            type="text"
+            list={list}
+            autoComplete="off"
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            className="min-h-6 flex-1 resize-none border border-neutral-400 bg-transparent px-1 field-sizing-content"
+            className="min-w-0 flex-1 border border-neutral-400 bg-transparent px-1"
         />
     );
+}
+
+function suggestionsId(sections: string[], section: string): string {
+    return `suggestions-${sections.indexOf(section)}`;
 }
 
 function formatDay(date: string): string {

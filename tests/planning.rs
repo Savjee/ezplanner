@@ -31,7 +31,9 @@ async fn the_planner_shows_existing_entries(app: Application) {
         .equals("days.0.date", "2026-12-02")
         .equals("days.0.values", json!({ "Lewis": "Zwemmen" }))
         .equals("days.20.date", "2026-12-22")
-        .missing("days.21");
+        .missing("days.21")
+        .equals("suggestions.Lewis", json!(["Gisteren", "Zwemmen"]))
+        .equals("suggestions.Wij", json!([]));
 }
 
 #[laravel::test]

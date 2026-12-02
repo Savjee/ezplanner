@@ -1,3 +1,3 @@
 mod planning_item;
 
-pub use planning_item::{PlanningItem, PopularMeal};
+pub use planning_item::{PlanningItem, PopularValue};
