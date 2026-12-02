@@ -1,44 +1,7 @@
-body {
-    font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial,
-        sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-        "Segoe UI Symbol";
-}
+@import 'tailwindcss';
 
-@media (prefers-color-scheme: dark) {
-    body {
-        background: #000;
-    }
+@source '../js';
 
-    h1, h2, h3, label {
-        color: #fff;
-    }
-}
-
-
-main{
-    padding: 10px;
-    max-width: 500px;
-    margin: 0 auto;
-}
-
-h2{
-    font-size:1em;
-    border-bottom: solid 1px #000;
-}
-
-label{
-    display: block;
-    /* font-weight: bold; */
-    padding-bottom: 5px;
-}
-
-textarea{
-    width: 100%;
-    border-color: #aaa;
-    height: 20px;
-    resize: none;
-}
-
-.flex{
-    display:flex;
-}
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
