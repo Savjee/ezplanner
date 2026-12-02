@@ -22,3 +22,6 @@
 
 # Logs
 /storage/logs/*.log
+
+# direnv
+/.direnv
