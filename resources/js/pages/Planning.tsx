@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 interface Day {
     date: string;
@@ -43,26 +43,28 @@ export default function Planning({ sections, days, suggestions }: Props) {
                                     date={day.date}
                                     section={section}
                                     initial={day.values[section] ?? ''}
-                                    list={suggestionsId(sections, section)}
+                                    suggestions={suggestions[section] ?? []}
                                 />
                             </label>
                         ))}
                     </section>
-                ))}
-
-                {sections.map((section) => (
-                    <datalist key={section} id={suggestionsId(sections, section)}>
-                        {(suggestions[section] ?? []).map((suggestion) => (
-                            <option key={suggestion} value={suggestion} />
-                        ))}
-                    </datalist>
                 ))}
             </main>
         </>
     );
 }
 
-function Entry({ date, section, initial, list }: { date: string; section: string; initial: string; list: string }) {
+const MAX_SUGGESTIONS = 5;
+
+interface EntryProps {
+    date: string;
+    section: string;
+    initial: string;
+    suggestions: string[];
+}
+
+function Entry({ date, section, initial, suggestions }: EntryProps) {
+    const list = useId();
     const [value, setValue] = useState(initial);
     const saved = useRef(initial);
 
@@ -82,19 +84,34 @@ function Entry({ date, section, initial, list }: { date: string; section: string
     }, [date, section, value]);
 
     return (
-        <input
-            type="text"
-            list={list}
-            autoComplete="off"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            className="min-w-0 flex-1 border border-neutral-400 bg-transparent px-1"
-        />
+        <>
+            <input
+                type="text"
+                list={list}
+                autoComplete="off"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                className="min-w-0 flex-1 border border-neutral-400 bg-transparent px-1"
+            />
+            <datalist id={list}>
+                {matching(suggestions, value).map((suggestion) => (
+                    <option key={suggestion} value={suggestion} />
+                ))}
+            </datalist>
+        </>
     );
 }
 
-function suggestionsId(sections: string[], section: string): string {
-    return `suggestions-${sections.indexOf(section)}`;
+/** The most used suggestions containing the typed text, leaving out an exact match... */
+function matching(suggestions: string[], typed: string): string[] {
+    const needle = typed.trim().toLowerCase();
+
+    return suggestions
+        .filter((suggestion) => {
+            const candidate = suggestion.toLowerCase();
+            return candidate.includes(needle) && candidate !== needle;
+        })
+        .slice(0, MAX_SUGGESTIONS);
 }
 
 function formatDay(date: string): string {
