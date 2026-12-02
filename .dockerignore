@@ -1,5 +1,9 @@
+.git
+.env
 node_modules
-vendor
+target
+public/build
+public/hot
 *.sqlite
-Dockerfile
+*.sqlite-*
 storage/logs/*.log

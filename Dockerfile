@@ -1,31 +1,40 @@
-# Use Composer to grab all PHP dependencies
-FROM serversideup/php:8.3-cli-alpine as php-dependencies
-    WORKDIR /build
-    COPY --chown=www-data:www-data . .
-    RUN composer install --no-dev
+# Build the JS and CSS assets with Vite
+FROM node:24-slim AS assets
+WORKDIR /build
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
 
-# Build JS and CSS assets with Vite. Here we need the PHP dependencies to
-# get the Livewire source
-FROM node:lts-slim as asset-build
-    WORKDIR /build
-    COPY . .
-    COPY --chown=www-data:www-data --from=php-dependencies /build /build/
-    RUN npm install
-    RUN npm run build
+# Compile the release binary, with the migrations built in
+FROM rust:1.100-slim-trixie AS app
+WORKDIR /build
+COPY . .
+RUN cargo build --release --locked
 
-# Build the actual image to run EZPlanner
-FROM serversideup/php:8.3-unit
-    WORKDIR /var/www/html
+# The runtime image: one binary plus the files it reads
+FROM debian:trixie-slim
+WORKDIR /var/www/html
 
-    # Enable Laravel automations from serversideup
-    # Ie: migrate database, link storage, cache config & routes, etc.
-    ENV AUTORUN_ENABLED=true
+COPY --from=app /build/target/release/ezplanner ./ezplanner
+COPY --from=assets /build/public ./public
+COPY resources/views ./resources/views
+COPY storage ./storage
+RUN mkdir -p database/sqlite
 
-    # Copy the main Laravel app
-    COPY --chown=www-data:www-data . .
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    SERVER_HOST=0.0.0.0 \
+    SERVER_PORT=8080 \
+    LOG_CHANNEL=stderr \
+    DB_CONNECTION=sqlite \
+    DATABASE_URL="sqlite://database/sqlite/database.sqlite?mode=rwc" \
+    DB_TIME_PRECISION=0 \
+    SESSION_DRIVER=cookie \
+    CACHE_STORE=memory \
+    QUEUE_CONNECTION=sync
 
-    # Copy dependencies
-    COPY --chown=www-data:www-data --from=php-dependencies /build .
+EXPOSE 8080
+HEALTHCHECK CMD ["/bin/sh", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 || exit 1"]
 
-    # Copy the built assets
-    COPY --chown=www-data:www-data --from=asset-build /build/public/build public/build
+CMD ["/bin/sh", "-c", "./ezplanner migrate --force && exec ./ezplanner"]
