@@ -1,0 +1,45 @@
+use std::collections::HashMap;
+
+use laravel::config::Section;
+use laravel::inertia::{self, Page, props};
+use laravel::time::ToSpan;
+use laravel::time::civil::Date;
+use serde::Serialize;
+
+use crate::config::planner::Planner;
+use crate::models::PlanningItem;
+
+#[derive(Serialize)]
+struct Day {
+    date: Date,
+    values: HashMap<String, String>,
+}
+
+pub async fn index(planner: Section<Planner>) -> laravel::Result<Page> {
+    let today = laravel::time::today();
+    let last = today.checked_add(planner.days.days())?;
+
+    let items = PlanningItem::query()
+        .filter(PlanningItem::date.between(PlanningItem::stored_date(today), PlanningItem::stored_date(last)))
+        .filter(PlanningItem::value.is_not_null())
+        .get()
+        .await?;
+
+    let days: Vec<Day> = today
+        .series(1.day())
+        .take_while(|date| *date <= last)
+        .map(|date| Day {
+            date,
+            values: items
+                .iter()
+                .filter(|item| item.day() == date)
+                .filter_map(|item| Some((item.section.clone(), item.value.clone()?)))
+                .collect(),
+        })
+        .collect();
+
+    Ok(inertia::render(
+        "Planning",
+        props! { sections => planner.sections.clone(), days },
+    ))
+}
