@@ -97,3 +97,23 @@ async fn unknown_sections_are_rejected(app: Application) {
 
     app.assert_database_empty("planning_items").await;
 }
+
+#[laravel::test]
+async fn settings_show_the_most_eaten_dishes(app: Application) {
+    on_december_second(&app);
+    insert_like_laravel_php("2026-11-01 00:00:00", "Wij", Some("Frietjes")).await;
+    insert_like_laravel_php("2026-11-02 00:00:00", "Wij", Some("frietjes ")).await;
+    insert_like_laravel_php("2026-11-03 00:00:00", "Wij", Some("Pizza")).await;
+    insert_like_laravel_php("2026-11-04 00:00:00", "Wij", Some("/")).await;
+    insert_like_laravel_php("2026-11-05 00:00:00", "Lewis", Some("Creche")).await;
+    insert_like_laravel_php("2026-12-10 00:00:00", "Wij", Some("Pizza")).await;
+
+    app.get("/settings")
+        .await
+        .assert_inertia()
+        .component("Settings")
+        .equals(
+            "popular_meals",
+            json!([{ "name": "Frietjes", "times": 2 }, { "name": "Pizza", "times": 1 }]),
+        );
+}

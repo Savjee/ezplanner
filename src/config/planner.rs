@@ -9,4 +9,8 @@ pub struct Planner {
     /// How many days ahead the planner shows, after today.
     #[env("PLANNER_DAYS", default = 20)]
     pub days: i64,
+
+    /// The section that holds the dishes, for the popular dishes on the settings page.
+    #[env("MEALS_SECTION", default = "Wij")]
+    pub meals_section: String,
 }
