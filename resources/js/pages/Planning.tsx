@@ -55,6 +55,7 @@ export default function Planning({ sections, days, suggestions }: Props) {
 }
 
 const MAX_SUGGESTIONS = 5;
+const MIN_TYPED = 2;
 
 interface EntryProps {
     date: string;
@@ -102,9 +103,10 @@ function Entry({ date, section, initial, suggestions }: EntryProps) {
     );
 }
 
-/** The most used suggestions containing the typed text, leaving out an exact match... */
+/** The most used suggestions containing the typed text, once enough is typed, leaving out an exact match... */
 function matching(suggestions: string[], typed: string): string[] {
     const needle = typed.trim().toLowerCase();
+    if (needle.length < MIN_TYPED) return [];
 
     return suggestions
         .filter((suggestion) => {
