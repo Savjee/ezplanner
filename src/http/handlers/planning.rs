@@ -38,8 +38,17 @@ pub async fn index(planner: Section<Planner>) -> laravel::Result<Page> {
         })
         .collect();
 
+    let mut suggestions = HashMap::new();
+    for section in &planner.sections {
+        let values = PlanningItem::popular(section, 50).await?;
+        suggestions.insert(
+            section.clone(),
+            values.into_iter().map(|value| value.name).collect::<Vec<_>>(),
+        );
+    }
+
     Ok(inertia::render(
         "Planning",
-        props! { sections => planner.sections.clone(), days },
+        props! { sections => planner.sections.clone(), days, suggestions },
     ))
 }
