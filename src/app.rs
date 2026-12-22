@@ -1,7 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia};
 
-use crate::http::middleware::HandleInertiaRequests;
+use crate::http::middleware::{HandleInertiaRequests, allow_embedding, recognize_own_origin};
 use crate::routes;
 
 pub fn configure() -> ApplicationBuilder {
@@ -11,7 +11,8 @@ pub fn configure() -> ApplicationBuilder {
             routing.web(routes::web::routes).api(routes::api::routes).health("/up");
         })
         .with_middleware(|middleware, _| {
-            middleware.web(|web| {
+            middleware.append(allow_embedding).web(|web| {
+                web.prepend(recognize_own_origin);
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
         })
