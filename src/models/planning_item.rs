@@ -1,5 +1,5 @@
 use laravel::db;
-use laravel::model::model;
+use laravel::model::{create, model};
 use laravel::time::Timestamp;
 use laravel::time::civil::{Date, DateTime, Time};
 use serde::Serialize;
@@ -22,8 +22,47 @@ impl PlanningItem {
         day.to_datetime(Time::midnight())
     }
 
+    /// Fill in a section of a day, replacing what was there; `None` clears it.
+    pub async fn save_entry(day: Date, section: &str, value: Option<String>) -> laravel::Result<Self> {
+        Self::update_or_create(
+            Self::date.eq(Self::stored_date(day)) & Self::section.eq(section),
+            create!(PlanningItem { value, .. }),
+        )
+        .await
+    }
+
+    pub async fn find_entry(day: Date, section: &str) -> laravel::Result<Option<Self>> {
+        Self::query()
+            .filter(Self::date.eq(Self::stored_date(day)) & Self::section.eq(section))
+            .first()
+            .await
+    }
+
+    /// The filled-in entries of a period, both days included.
+    pub async fn filled_between(from: Date, to: Date) -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::date.between(Self::stored_date(from), Self::stored_date(to)))
+            .filter(Self::value.is_not_null())
+            .order_by(Self::date.asc())
+            .order_by(Self::id.asc())
+            .get()
+            .await
+    }
+
+    /// The entries containing a text, newest first.
+    pub async fn search(text: &str, section: Option<&str>, limit: u32) -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::value.contains(text))
+            .when_some(section, |query, section| query.filter(Self::section.eq(section)))
+            .order_by(Self::date.desc())
+            .order_by(Self::id.desc())
+            .limit(limit.into())
+            .get()
+            .await
+    }
+
     /// A section's most used values up to today, counting "Pasta" and " pasta" as one, and skipping "/"...
-    pub async fn popular(section: &str, limit: i64) -> laravel::Result<Vec<PopularValue>> {
+    pub async fn popular(section: &str, limit: u32) -> laravel::Result<Vec<PopularValue>> {
         let today = Self::stored_date(laravel::time::today());
 
         db::query!(
