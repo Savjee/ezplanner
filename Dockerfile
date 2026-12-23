@@ -35,6 +35,8 @@ ENV APP_ENV=production \
     QUEUE_CONNECTION=sync
 
 EXPOSE 8080
-HEALTHCHECK CMD ["/bin/sh", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 || exit 1"]
+# Only bash has /dev/tcp. An HTTP check on /up would need the host in APP_URL...
+HEALTHCHECK --start-period=30s --start-interval=1s \
+    CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
 
 CMD ["/bin/sh", "-c", "./ezplanner migrate --force && exec ./ezplanner"]
