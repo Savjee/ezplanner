@@ -19,11 +19,7 @@ pub async fn index(planner: Section<Planner>) -> laravel::Result<Page> {
     let today = laravel::time::today();
     let last = today.checked_add(planner.days.days())?;
 
-    let items = PlanningItem::query()
-        .filter(PlanningItem::date.between(PlanningItem::stored_date(today), PlanningItem::stored_date(last)))
-        .filter(PlanningItem::value.is_not_null())
-        .get()
-        .await?;
+    let items = PlanningItem::filled_between(today, last).await?;
 
     let days: Vec<Day> = today
         .series(1.day())
