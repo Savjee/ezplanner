@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
+import { useBasePath } from '../url';
+
 interface PopularMeal {
     name: string;
     times: number;
@@ -10,6 +12,7 @@ interface Props {
 }
 
 export default function Settings({ popular_meals }: Props) {
+    const base = useBasePath();
     const most = popular_meals[0]?.times ?? 1;
 
     return (
@@ -19,7 +22,7 @@ export default function Settings({ popular_meals }: Props) {
             <main className="mx-auto flex max-w-lg flex-col gap-6 p-3">
                 <header className="flex items-center justify-between">
                     <h1 className="text-2xl font-bold">Instellingen</h1>
-                    <Link href="/" className="text-sm opacity-60 hover:opacity-100">
+                    <Link href={`${base}/`} className="text-sm opacity-60 hover:opacity-100">
                         ← Terug
                     </Link>
                 </header>

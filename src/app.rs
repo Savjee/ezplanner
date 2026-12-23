@@ -1,7 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia};
 
-use crate::http::middleware::{HandleInertiaRequests, allow_embedding, recognize_own_origin};
+use crate::http::middleware::{HandleInertiaRequests, allow_embedding, recognize_own_origin, reload_within_ingress};
 use crate::routes;
 
 pub fn configure() -> ApplicationBuilder {
@@ -17,6 +17,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, _| {
             middleware.append(allow_embedding).web(|web| {
                 web.prepend(recognize_own_origin);
+                web.append(reload_within_ingress);
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
         })

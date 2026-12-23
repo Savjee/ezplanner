@@ -26,6 +26,11 @@ export default defineConfig({
         react(),
         tailwindcss(),
     ]),
+    experimental: {
+        // Chunks and assets find each other relative to the file that loads them, so they also load under
+        // Home Assistant's ingress path.
+        renderBuiltUrl: () => ({ relative: true }),
+    },
     server: {
         host: 'localhost',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.

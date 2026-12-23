@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { useBasePath } from '../url';
+
 interface Day {
     date: string;
     values: Record<string, string>;
@@ -13,6 +15,8 @@ interface Props {
 }
 
 export default function Planning({ sections, days, suggestions }: Props) {
+    const base = useBasePath();
+
     return (
         <>
             <Head title="EZPlanner" />
@@ -21,7 +25,7 @@ export default function Planning({ sections, days, suggestions }: Props) {
                 <header className="flex items-center justify-between">
                     <h1 className="text-2xl font-bold">EZPlanner</h1>
                     <Link
-                        href="/settings"
+                        href={`${base}/settings`}
                         aria-label="Instellingen"
                         className="rounded p-1 opacity-60 hover:opacity-100"
                     >
@@ -68,6 +72,7 @@ function Entry({ date, section, initial, suggestions }: EntryProps) {
     const list = useId();
     const [value, setValue] = useState(initial);
     const saved = useRef(initial);
+    const base = useBasePath();
 
     useEffect(() => {
         if (value === saved.current) return;
@@ -75,14 +80,14 @@ function Entry({ date, section, initial, suggestions }: EntryProps) {
         const timeout = setTimeout(() => {
             saved.current = value;
             router.post(
-                '/planning-items',
+                `${base}/planning-items`,
                 { date, section, value },
                 { async: true, preserveScroll: true, preserveState: true, showProgress: false },
             );
         }, 400);
 
         return () => clearTimeout(timeout);
-    }, [date, section, value]);
+    }, [base, date, section, value]);
 
     return (
         <>
