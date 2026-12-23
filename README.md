@@ -23,6 +23,7 @@ Run the tests with `cargo test`, and check the frontend with `npm run types:chec
 | `PLANNER_DAYS` | How many days after today to show (default `20`) |
 | `APP_URL` | The app's address. In production, requests for any other host get a `400` |
 | `MCP_TOKEN` | The token agents use for the MCP server, which is off without it |
+| `FRAME_ANCESTORS` | The sites that may show the planner in an iframe, separated by commas (default: none) |
 | `DATABASE_URL` | The SQLite database, such as `sqlite://database/sqlite/database.sqlite?mode=rwc` |
 
 ## API
@@ -46,6 +47,19 @@ claude mcp add --transport http ezplanner https://planner.example.com/mcp --head
 | `set_planning_entry` | Fill in, replace, or clear one section of one day |
 | `popular_dishes` | The most eaten dishes in `MEALS_SECTION` |
 | `search_planning` | Find entries by text, such as when a dish was last eaten |
+
+## Home Assistant
+
+The planner works in a plain iframe, such as a [webpage dashboard](https://www.home-assistant.io/dashboards/dashboards/#webpage-dashboard)
+or webpage card, without a custom integration:
+
+1. List every address you open Home Assistant on, including the port:
+   `FRAME_ANCESTORS=https://ha.example.com,http://192.168.1.10:8123`
+2. Set `APP_URL` to the planner's own address, and use that same address in Home Assistant.
+
+If you open Home Assistant over HTTPS, the planner needs HTTPS too, because browsers block HTTP pages inside HTTPS ones.
+The device showing the dashboard must be able to reach the planner itself: unlike an ingress proxy, an iframe doesn't go
+through Home Assistant. The planner has no login, so don't put it on the public internet without one in front of it.
 
 ## Database
 
