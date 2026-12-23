@@ -46,7 +46,7 @@ async fn overview_groups_upcoming_entries_by_day(app: Application) {
         .assert_ok()
         .assert_json_count(2)
         .assert_json(json!([
-            { "date": "2026-12-02", "data": [{ "section": "Wij", "value": "Vandaag" }] },
-            { "date": "2026-12-04", "data": [{ "section": "Vince", "value": "Later" }] },
+            { "date": "2026-12-02T00:00:00.000000Z", "data": [{ "section": "Wij", "value": "Vandaag" }] },
+            { "date": "2026-12-04T00:00:00.000000Z", "data": [{ "section": "Vince", "value": "Later" }] },
         ]));
 }

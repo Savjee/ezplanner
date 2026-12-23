@@ -17,7 +17,8 @@ pub async fn index() -> laravel::Result<Json<Value>> {
         .chunk_by(|a, b| a.date == b.date)
         .map(|day| {
             json!({
-                "date": day[0].day(),
+                // The Laravel PHP version's format, which Home Assistant reads.
+                "date": format!("{}T00:00:00.000000Z", day[0].day()),
                 "data": day.iter().map(PlanningItem::summary).collect::<Vec<_>>(),
             })
         })
