@@ -26,6 +26,32 @@ Run the tests with `cargo test`, and check the frontend with `npm run types:chec
 | `FRAME_ANCESTORS` | The sites that may show the planner in an iframe, separated by commas (default: none) |
 | `DATABASE_URL` | The SQLite database, such as `sqlite://database/sqlite/database.sqlite?mode=rwc` |
 
+## Hosting
+
+Every push to `master` publishes `ghcr.io/savjee/ezplanner:master`, which `docker-compose.yml` runs with the
+database in the `ezplanner-database` volume. In [Dokploy](https://docs.dokploy.com/docs/core/docker-compose):
+
+1. Create a Compose service from this repository, with `docker-compose.yml` as its path.
+2. Set the environment variables. `APP_KEY`, `APP_URL`, and `SECTIONS` are required:
+
+   ```ini
+   # From: docker run --rm ghcr.io/savjee/ezplanner:master ./ezplanner key:generate --show
+   APP_KEY=
+   APP_URL=https://planner.example.com
+   SECTIONS=Wij,Lewis,Vince
+   ```
+
+3. Add a domain for the `app` service on port `8080`. Its host must be the one in `APP_URL`.
+
+To bring an existing database along, stop the old container and the new one, and copy the file into the volume:
+
+```shell
+docker run --rm -v ezplanner-database:/data -v "$PWD":/from debian:trixie-slim cp /from/database.sqlite /data/
+```
+
+Without Dokploy, put the variables in `.env`, publish the port by adding `ports: ['8080:8080']` to the service,
+and run `docker compose up -d`.
+
 ## API
 
 - `GET /api/today`: today's filled-in entries

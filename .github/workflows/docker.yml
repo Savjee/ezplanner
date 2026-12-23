@@ -1,0 +1,43 @@
+name: Docker
+
+on:
+    pull_request:
+        paths:
+            - .dockerignore
+            - .github/workflows/docker.yml
+            - docker-compose.yml
+            - Dockerfile
+
+permissions:
+    contents: read
+
+jobs:
+    compose:
+        name: Compose
+        runs-on: ubuntu-latest
+        env:
+            APP_URL: http://planner.test
+            SECTIONS: Wij,Lewis,Vince
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Build the image
+              run: docker build --tag ghcr.io/savjee/ezplanner:master .
+
+            - name: Create an app key
+              run: echo "APP_KEY=$(docker run --rm ghcr.io/savjee/ezplanner:master ./ezplanner key:generate --show)" >> "$GITHUB_ENV"
+
+            - name: Start the planner and wait until it is healthy
+              run: docker compose up --wait --pull never
+
+            - name: Open the planner
+              run: |
+                  address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps --quiet app)")
+                  curl --fail --silent --show-error --output /dev/null --header 'Host: planner.test' "http://$address:8080/"
+
+            - name: Check that the database is in the volume
+              run: docker run --rm --volume ezplanner-database:/data debian:trixie-slim test -s /data/database.sqlite
+
+            - name: Show the logs
+              if: failure()
+              run: docker compose logs
