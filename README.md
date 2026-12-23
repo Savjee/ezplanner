@@ -76,7 +76,11 @@ claude mcp add --transport http ezplanner https://planner.example.com/mcp --head
 
 ## Home Assistant
 
-The planner works in a plain iframe, such as a [webpage dashboard](https://www.home-assistant.io/dashboards/dashboards/#webpage-dashboard)
+Behind an ingress proxy, such as the [Ingress integration](https://github.com/lovelylain/hass_ingress), the planner
+uses the path from the `X-Ingress-Path` header for its links, requests and assets. It then works wherever Home Assistant
+does, also away from home, and needs no `FRAME_ANCESTORS`.
+
+The planner also works in a plain iframe, such as a [webpage dashboard](https://www.home-assistant.io/dashboards/dashboards/#webpage-dashboard)
 or webpage card, without a custom integration:
 
 1. List every address you open Home Assistant on, including the port:
