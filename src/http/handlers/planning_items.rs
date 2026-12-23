@@ -1,4 +1,3 @@
-use laravel::model::create;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::validation::{Rule, Rules, ValidatesRequest};
@@ -31,11 +30,7 @@ impl ValidatesRequest for SavePlanningItem {
 pub async fn store(Valid(input): Valid<SavePlanningItem>) -> laravel::Result<Redirect> {
     let value = input.value.filter(|value| !value.trim().is_empty());
 
-    PlanningItem::update_or_create(
-        PlanningItem::date.eq(PlanningItem::stored_date(input.date)) & PlanningItem::section.eq(&input.section),
-        create!(PlanningItem { value, .. }),
-    )
-    .await?;
+    PlanningItem::save_entry(input.date, &input.section, value).await?;
 
     Ok(Redirect::back())
 }

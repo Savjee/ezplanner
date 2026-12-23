@@ -22,6 +22,7 @@ Run the tests with `cargo test`, and check the frontend with `npm run types:chec
 | `SECTIONS` | The columns per day, such as `Wij,Lewis,Vince` |
 | `PLANNER_DAYS` | How many days after today to show (default `20`) |
 | `APP_URL` | The app's address. In production, requests for any other host get a `400` |
+| `MCP_TOKEN` | The token agents use for the MCP server, which is off without it |
 | `FRAME_ANCESTORS` | The sites that may show the planner in an iframe, separated by commas (default: none) |
 | `DATABASE_URL` | The SQLite database, such as `sqlite://database/sqlite/database.sqlite?mode=rwc` |
 
@@ -29,6 +30,23 @@ Run the tests with `cargo test`, and check the frontend with `npm run types:chec
 
 - `GET /api/today`: today's filled-in entries
 - `GET /api/overview`: upcoming filled-in entries, grouped by day
+
+## MCP server
+
+Agents can read and fill in the planner over the [Model Context Protocol](https://modelcontextprotocol.io),
+at `/mcp` (Streamable HTTP). Set `MCP_TOKEN` to a long random value, such as from `openssl rand -hex 32`,
+and give the agent that token as a bearer token. In Claude Code, for example:
+
+```shell
+claude mcp add --transport http ezplanner https://planner.example.com/mcp --header "Authorization: Bearer <token>"
+```
+
+| Tool | What it does |
+| --- | --- |
+| `get_planning` | Read every day of a period, including the empty ones |
+| `set_planning_entry` | Fill in, replace, or clear one section of one day |
+| `popular_dishes` | The most eaten dishes in `MEALS_SECTION` |
+| `search_planning` | Find entries by text, such as when a dish was last eaten |
 
 ## Home Assistant
 
