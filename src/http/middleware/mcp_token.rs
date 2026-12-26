@@ -1,14 +1,16 @@
-use laravel::config::Section;
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
-use crate::config::mcp::Mcp;
+use crate::models::McpToken;
 
 #[middleware]
-pub async fn require_mcp_token(mcp: Section<Mcp>, request: Request, next: Next) -> laravel::Result<Response> {
-    let token = mcp.token.as_deref().filter(|token| !token.is_empty()).or_abort(404)?;
+pub async fn require_mcp_token(request: Request, next: Next) -> laravel::Result<Response> {
+    let token = match request.bearer_token() {
+        Some(plain) => McpToken::authenticate(plain).await?,
+        None => None,
+    };
 
-    if request.bearer_token() != Some(token) {
+    if token.is_none() {
         return Ok(StatusCode::UNAUTHORIZED.with_header("www-authenticate", "Bearer"));
     }
 

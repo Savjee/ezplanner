@@ -22,7 +22,6 @@ Run the tests with `cargo test`, and check the frontend with `npm run types:chec
 | `SECTIONS` | The columns per day, such as `Wij,Lewis,Vince` |
 | `PLANNER_DAYS` | How many days after today to show (default `20`) |
 | `APP_URL` | The app's address. In production, requests for any other host get a `400` |
-| `MCP_TOKEN` | The token agents use for the MCP server, which is off without it |
 | `FRAME_ANCESTORS` | The sites that may show the planner in an iframe, separated by commas (default: none) |
 | `SESSION_SECURE_COOKIE` | Whether cookies are HTTPS-only (default: when `APP_URL` starts with `https://`) |
 | `DATABASE_URL` | The SQLite database, such as `sqlite://database/sqlite/database.sqlite?mode=rwc` |
@@ -61,12 +60,15 @@ and run `docker compose up -d`.
 ## MCP server
 
 Agents can read and fill in the planner over the [Model Context Protocol](https://modelcontextprotocol.io),
-at `/mcp` (Streamable HTTP). Set `MCP_TOKEN` to a long random value, such as from `openssl rand -hex 32`,
-and give the agent that token as a bearer token. In Claude Code, for example:
+at `/mcp` (Streamable HTTP). Create a token for each agent under Settings → MCP-tokens and give it to the agent as
+a bearer token. The planner stores only a hash, so it shows the token once; revoke it there to lock that agent out.
+In Claude Code, for example:
 
 ```shell
 claude mcp add --transport http ezplanner https://planner.example.com/mcp --header "Authorization: Bearer <token>"
 ```
+
+Anyone who can open the planner can create a token, which gives no more access than the planner itself.
 
 | Tool | What it does |
 | --- | --- |

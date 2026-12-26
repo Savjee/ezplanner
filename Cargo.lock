@@ -862,11 +862,13 @@ name = "ezplanner"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "hex",
  "laravel-rust",
  "mimalloc",
  "rmcp",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
  "tracing",
