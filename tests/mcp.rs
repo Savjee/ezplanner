@@ -1,3 +1,4 @@
+use app::models::McpToken;
 use laravel::db;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -22,8 +23,10 @@ async fn seed(app: &Application) {
 }
 
 async fn send(app: &Application, message: Value) -> TestResponse {
+    let (_, token) = McpToken::issue("Test").await.unwrap();
+
     app.post("/mcp")
-        .token("test-token")
+        .token(&token)
         .json(message)
         .header("accept", "application/json, text/event-stream")
         .await
@@ -46,11 +49,31 @@ async fn call(app: &Application, tool: &str, arguments: Value) -> Value {
 }
 
 #[laravel::test]
-async fn agents_need_the_token(app: Application) {
+async fn agents_need_a_token(app: Application) {
     let ping = json!({ "jsonrpc": "2.0", "id": 1, "method": "ping" });
+    McpToken::issue("Claude").await.unwrap();
 
     app.post("/mcp").json(ping.clone()).await.assert_status(401);
     app.post("/mcp").token("wrong").json(ping).await.assert_status(401);
+}
+
+#[laravel::test]
+async fn agents_lose_access_when_their_token_is_revoked(app: Application) {
+    let ping = json!({ "jsonrpc": "2.0", "id": 1, "method": "ping" });
+    let (token, plain) = McpToken::issue("Claude").await.unwrap();
+
+    app.post("/mcp")
+        .token(&plain)
+        .json(ping.clone())
+        .header("accept", "application/json, text/event-stream")
+        .await
+        .assert_ok();
+    app.assert_database_missing("mcp_tokens", json!({ "id": token.id, "last_used_at": null }))
+        .await;
+
+    token.delete().await.unwrap();
+
+    app.post("/mcp").token(&plain).json(ping).await.assert_status(401);
 }
 
 #[laravel::test]
