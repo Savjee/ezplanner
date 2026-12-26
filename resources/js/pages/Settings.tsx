@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { useBasePath } from '../url';
@@ -75,7 +75,8 @@ function McpTokens({ tokens, url }: { tokens: McpToken[]; url: string }) {
     const base = useBasePath();
     const form = useForm({ name: '' });
     // The token comes once, as flash data, so it stays in state until it is dismissed rather than vanishing on the next visit.
-    const [created, setCreated] = useState<string | null>(null);
+    const { flash } = usePage();
+    const [created, setCreated] = useState(() => (typeof flash.mcp_token === 'string' ? flash.mcp_token : null));
     const createdBox = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
