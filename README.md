@@ -24,6 +24,7 @@ Run the tests with `cargo test`, and check the frontend with `npm run types:chec
 | `APP_URL` | The app's address. In production, requests for any other host get a `400` |
 | `MCP_TOKEN` | The token agents use for the MCP server, which is off without it |
 | `FRAME_ANCESTORS` | The sites that may show the planner in an iframe, separated by commas (default: none) |
+| `SESSION_SECURE_COOKIE` | Whether cookies are HTTPS-only (default: when `APP_URL` starts with `https://`) |
 | `DATABASE_URL` | The SQLite database, such as `sqlite://database/sqlite/database.sqlite?mode=rwc` |
 
 ## Hosting
@@ -78,7 +79,9 @@ claude mcp add --transport http ezplanner https://planner.example.com/mcp --head
 
 Behind an ingress proxy, such as the [Ingress integration](https://github.com/lovelylain/hass_ingress), the planner
 uses the path from the `X-Ingress-Path` header for its links, requests and assets. It then works wherever Home Assistant
-does, also away from home, and needs no `FRAME_ANCESTORS`.
+does, also away from home, and needs no `FRAME_ANCESTORS`. If you open Home Assistant over plain HTTP while `APP_URL`
+uses HTTPS, set `SESSION_SECURE_COOKIE=false`: browsers drop HTTPS-only cookies on HTTP pages, and every change then
+fails with a `419`.
 
 The planner also works in a plain iframe, such as a [webpage dashboard](https://www.home-assistant.io/dashboards/dashboards/#webpage-dashboard)
 or webpage card, without a custom integration:

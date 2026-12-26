@@ -13,6 +13,7 @@ services:
             PLANNER_DAYS: ${PLANNER_DAYS:-20}
             MCP_TOKEN: ${MCP_TOKEN:-}
             FRAME_ANCESTORS: ${FRAME_ANCESTORS:-}
+            SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-}
         volumes:
             - database:/var/www/html/database/sqlite
 
