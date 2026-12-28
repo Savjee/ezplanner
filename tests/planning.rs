@@ -28,6 +28,7 @@ async fn the_planner_shows_existing_entries(app: Application) {
         .assert_inertia()
         .component("Planning")
         .equals("sections", json!(["Wij", "Lewis", "Vince"]))
+        .equals("meals_section", "Wij")
         .equals("days.0.date", "2026-12-02")
         .equals("days.0.values", json!({ "Lewis": "Zwemmen" }))
         .equals("days.20.date", "2026-12-22")
@@ -116,6 +117,27 @@ async fn settings_show_the_most_eaten_dishes(app: Application) {
         .component("Settings")
         .equals(
             "popular_meals",
-            json!([{ "name": "Frietjes", "times": 2 }, { "name": "Pizza", "times": 1 }]),
+            json!([
+                { "name": "Frietjes", "times": 2, "recipe_id": null },
+                { "name": "Pizza", "times": 1, "recipe_id": null },
+            ]),
         );
+}
+
+#[laravel::test]
+async fn an_entry_saves_from_a_plain_request_while_leaving_the_page(app: Application) {
+    on_december_second(&app);
+
+    app.post("/planning-items")
+        .header("origin", "http://localhost")
+        .header("sec-fetch-site", "none")
+        .json(json!({ "date": "2026-12-03", "section": "Wij", "value": "Lasagne" }))
+        .await
+        .assert_redirect();
+
+    app.assert_database_has(
+        "planning_items",
+        json!({ "date": "2026-12-03 00:00:00", "section": "Wij", "value": "Lasagne" }),
+    )
+    .await;
 }
