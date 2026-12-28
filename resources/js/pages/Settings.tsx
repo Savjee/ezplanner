@@ -1,11 +1,13 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
+import { BookIcon } from '../components/BookIcon';
 import { useBasePath } from '../url';
 
 interface PopularMeal {
     name: string;
     times: number;
+    recipe_id: number | null;
 }
 
 interface McpToken {
@@ -56,8 +58,32 @@ export default function Settings({ popular_meals, mcp_tokens, mcp_url }: Props) 
                                             className="absolute inset-y-0 left-0 rounded-sm bg-neutral-200 dark:bg-neutral-800"
                                             style={{ width: `${(meal.times / most) * 100}%` }}
                                         />
-                                        <span className="relative">{meal.name}</span>
+                                        {meal.recipe_id === null ? (
+                                            <span className="relative">{meal.name}</span>
+                                        ) : (
+                                            <Link
+                                                href={`${base}/recipes/${meal.recipe_id}`}
+                                                className="relative flex items-center gap-1.5"
+                                            >
+                                                <span className="underline decoration-neutral-400 underline-offset-2">
+                                                    {meal.name}
+                                                </span>
+                                                <span className="opacity-60">
+                                                    <BookIcon />
+                                                </span>
+                                            </Link>
+                                        )}
                                     </div>
+                                    <span className="w-16 shrink-0 text-right">
+                                        {meal.recipe_id === null && (
+                                            <Link
+                                                href={`${base}/recipes/create?name=${encodeURIComponent(meal.name)}`}
+                                                className="text-sm opacity-60 hover:opacity-100"
+                                            >
+                                                + recept
+                                            </Link>
+                                        )}
+                                    </span>
                                     <span className="w-10 shrink-0 text-right tabular-nums">{meal.times}×</span>
                                 </li>
                             ))}

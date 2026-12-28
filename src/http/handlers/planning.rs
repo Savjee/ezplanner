@@ -6,8 +6,10 @@ use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde::Serialize;
 
+use serde_json::{Value, json};
+
 use crate::config::planner::Planner;
-use crate::models::PlanningItem;
+use crate::models::{PlanningItem, Recipe};
 
 #[derive(Serialize)]
 struct Day {
@@ -43,8 +45,14 @@ pub async fn index(planner: Section<Planner>) -> laravel::Result<Page> {
         );
     }
 
+    let recipes: Vec<Value> = Recipe::alphabetical()
+        .await?
+        .iter()
+        .map(|recipe| json!({ "id": recipe.id, "name": recipe.name }))
+        .collect();
+
     Ok(inertia::render(
         "Planning",
-        props! { sections => planner.sections.clone(), days, suggestions },
+        props! { sections => planner.sections.clone(), days, suggestions, recipes },
     ))
 }

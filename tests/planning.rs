@@ -116,6 +116,9 @@ async fn settings_show_the_most_eaten_dishes(app: Application) {
         .component("Settings")
         .equals(
             "popular_meals",
-            json!([{ "name": "Frietjes", "times": 2 }, { "name": "Pizza", "times": 1 }]),
+            json!([
+                { "name": "Frietjes", "times": 2, "recipe_id": null },
+                { "name": "Pizza", "times": 1, "recipe_id": null },
+            ]),
         );
 }

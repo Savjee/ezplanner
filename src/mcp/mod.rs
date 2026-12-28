@@ -1,6 +1,7 @@
 //! The Model Context Protocol server, which lets an agent read and fill in the planner.
 
 mod planning;
+mod recipes;
 
 use laravel::context::Context;
 use rmcp::handler::server::router::tool::ToolRouter;
@@ -27,7 +28,7 @@ impl PlannerServer {
         Self {
             context,
             planner,
-            tools: Self::planning_tools(),
+            tools: Self::planning_tools() + Self::recipe_tools(),
         }
     }
 }
@@ -69,7 +70,10 @@ fn instructions(planner: &Planner) -> String {
         are: {sections}. The section \"{meals}\" holds what the family eats that day. Entries are mostly in Dutch, and \
         a lone \"/\" is a placeholder, not a dish. Call get_planning before changing anything, because saving an entry \
         replaces what was there. Use popular_dishes and search_planning to suggest meals the family likes without \
-        repeating recent ones.",
+        repeating recent ones. A dish may have a recipe with its ingredients and steps: get_planning names the recipe \
+        of every entry that has one, and list_recipes returns the ingredients of several dishes at once, such as to \
+        make a shopping list for the planned meals. Not every section holds dishes, so only look for recipes of \
+        entries that are meals.",
         sections = planner.sections.join(", "),
         meals = planner.meals_section,
     )

@@ -78,6 +78,21 @@ impl PlanningItem {
         .await
     }
 
+    /// How often and when last each value of a section was planned up to today, grouped like [`Self::popular`].
+    pub async fn eaten(section: &str) -> laravel::Result<Vec<Eaten>> {
+        let today = Self::stored_date(laravel::time::today());
+
+        db::query!(
+            "SELECT MIN(TRIM(value)) AS name, COUNT(*) AS times, MAX(date) AS last_on
+            FROM planning_items
+            WHERE section = {section} AND date <= {today}
+                AND value IS NOT NULL AND TRIM(value) NOT IN ('', '/')
+            GROUP BY LOWER(TRIM(value))"
+        )
+        .select_as::<Eaten>()
+        .await
+    }
+
     pub fn day(&self) -> Date {
         self.date.date()
     }
@@ -107,4 +122,11 @@ pub struct Summary<'a> {
 pub struct PopularValue {
     pub name: String,
     pub times: i64,
+}
+
+#[derive(Serialize, db::FromRow)]
+pub struct Eaten {
+    pub name: String,
+    pub times: i64,
+    pub last_on: DateTime,
 }

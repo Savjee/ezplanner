@@ -1,5 +1,6 @@
-use app::models::McpToken;
-use laravel::db;
+use app::models::{McpToken, Recipe};
+use laravel::db::{self, Json};
+use laravel::model::create;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -20,6 +21,18 @@ async fn seed(app: &Application) {
             .await
             .unwrap();
     }
+}
+
+async fn recipe(name: &str, ingredients: &[&str]) -> Recipe {
+    let ingredients = Json(ingredients.iter().map(|ingredient| ingredient.to_string()).collect());
+
+    create!(Recipe {
+        name,
+        ingredients,
+        steps: None
+    })
+    .await
+    .unwrap()
 }
 
 async fn send(app: &Application, message: Value) -> TestResponse {
@@ -103,6 +116,7 @@ async fn agents_learn_about_the_planner_when_they_connect(app: Application) {
 #[laravel::test]
 async fn agents_read_the_planning_including_empty_days(app: Application) {
     seed(&app).await;
+    recipe("frietjes", &["Aardappelen"]).await;
 
     let result = call(&app, "get_planning", json!({ "to": "2026-12-04" })).await;
 
@@ -112,9 +126,9 @@ async fn agents_read_the_planning_including_empty_days(app: Application) {
             "today": "2026-12-02",
             "sections": ["Wij", "Lewis", "Vince"],
             "days": [
-                { "date": "2026-12-02", "weekday": "Wednesday", "entries": { "Lewis": "Zwemmen" } },
-                { "date": "2026-12-03", "weekday": "Thursday", "entries": {} },
-                { "date": "2026-12-04", "weekday": "Friday", "entries": { "Wij": "Frietjes" } },
+                { "date": "2026-12-02", "weekday": "Wednesday", "entries": { "Lewis": "Zwemmen" }, "recipes": {} },
+                { "date": "2026-12-03", "weekday": "Thursday", "entries": {}, "recipes": {} },
+                { "date": "2026-12-04", "weekday": "Friday", "entries": { "Wij": "Frietjes" }, "recipes": { "Wij": "frietjes" } },
             ],
         })
     );
@@ -178,4 +192,81 @@ async fn agents_find_dishes_to_suggest(app: Application) {
         found["structuredContent"]["entries"],
         json!([{ "date": "2026-11-27", "section": "Wij", "value": "lasagne" }])
     );
+}
+
+#[laravel::test]
+async fn agents_gather_the_ingredients_of_planned_dishes(app: Application) {
+    recipe("Lasagne", &["Gehakt", "Lasagnebladen"]).await;
+    recipe("Pizza", &["Deeg"]).await;
+    recipe("Soep", &["Prei"]).await;
+
+    let result = call(
+        &app,
+        "list_recipes",
+        json!({ "names": ["lasagne", "Frietjes ", "Pizza", "LASAGNE"] }),
+    )
+    .await;
+
+    assert_eq!(
+        result["structuredContent"],
+        json!({
+            "recipes": [
+                { "name": "Lasagne", "ingredients": ["Gehakt", "Lasagnebladen"] },
+                { "name": "Pizza", "ingredients": ["Deeg"] },
+            ],
+            "without_recipe": ["Frietjes"],
+        })
+    );
+
+    let all = call(&app, "list_recipes", json!({})).await;
+    assert_eq!(all["structuredContent"]["recipes"][2]["name"], "Soep");
+}
+
+#[laravel::test]
+async fn agents_read_a_recipe_by_its_dish(app: Application) {
+    recipe("Lasagne", &["Gehakt"]).await;
+
+    let found = call(&app, "get_recipe", json!({ "name": " lasagne" })).await;
+    assert_eq!(
+        found["structuredContent"],
+        json!({ "name": "Lasagne", "ingredients": ["Gehakt"], "steps": null })
+    );
+
+    let missing = call(&app, "get_recipe", json!({ "name": "Pizza" })).await;
+    assert_eq!(missing["isError"], true);
+}
+
+#[laravel::test]
+async fn agents_create_and_replace_recipes(app: Application) {
+    let created = call(
+        &app,
+        "save_recipe",
+        json!({ "name": " Lasagne ", "ingredients": ["Gehakt", " "], "steps": "Voor 4 personen." }),
+    )
+    .await;
+    assert_eq!(created["structuredContent"]["created"], true);
+
+    let replaced = call(
+        &app,
+        "save_recipe",
+        json!({ "name": "lasagne", "ingredients": ["Gehakt", "Kaas"] }),
+    )
+    .await;
+    assert_eq!(replaced["structuredContent"]["created"], false);
+
+    app.assert_database_count("recipes", 1).await;
+    let recipe = Recipe::named("Lasagne").await.unwrap().unwrap();
+    assert_eq!(recipe.name, "Lasagne");
+    assert_eq!(*recipe.ingredients, ["Gehakt", "Kaas"]);
+    assert_eq!(recipe.steps, None);
+}
+
+#[laravel::test]
+async fn agents_delete_recipes(app: Application) {
+    recipe("Lasagne", &["Gehakt"]).await;
+
+    let result = call(&app, "delete_recipe", json!({ "name": "LASAGNE" })).await;
+
+    assert_eq!(result["structuredContent"], json!({ "deleted": "Lasagne" }));
+    app.assert_database_empty("recipes").await;
 }

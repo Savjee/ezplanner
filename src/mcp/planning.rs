@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use super::{PlannerServer, ToolError, ToolResult, invalid, output};
 use crate::config::planner::Planner;
-use crate::models::PlanningItem;
+use crate::models::{PlanningItem, Recipe};
 
 const MAX_DAYS: usize = 366;
 const MAX_RESULTS: u32 = 100;
@@ -54,11 +54,12 @@ struct Search {
 
 #[tool_router(router = planning_tools, vis = "pub(super)")]
 impl PlannerServer {
-    /// Read the planner: every day in a period with its filled-in entries by section. Days without entries are included, so gaps are visible.
+    /// Read the planner: every day in a period with its filled-in entries by section, and the recipe of each entry that has one. Days without entries are included, so gaps are visible.
     #[tool(annotations(title = "Read the planning", read_only_hint = true, open_world_hint = false))]
     async fn get_planning(&self, Parameters(period): Parameters<Period>) -> ToolResult {
         let days = period.days(self.planner.days)?;
         let items = PlanningItem::filled_between(days[0], days[days.len() - 1]).await?;
+        let recipes = Recipe::alphabetical().await?;
 
         let days: Vec<Value> = days
             .into_iter()
@@ -68,8 +69,13 @@ impl PlannerServer {
                     .filter(|item| item.day() == date)
                     .map(|item| (&item.section, &item.value))
                     .collect();
+                let recipe_names: BTreeMap<_, _> = items
+                    .iter()
+                    .filter(|item| item.day() == date)
+                    .filter_map(|item| Some((&item.section, &Recipe::matching(&recipes, item.value.as_deref()?)?.name)))
+                    .collect();
 
-                json!({ "date": date, "weekday": weekday(date), "entries": entries })
+                json!({ "date": date, "weekday": weekday(date), "entries": entries, "recipes": recipe_names })
             })
             .collect();
 
