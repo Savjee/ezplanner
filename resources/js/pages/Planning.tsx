@@ -118,19 +118,21 @@ function Entry({ date, section, initial, suggestions, recipes }: EntryProps) {
         unsaved.current = null;
         if (value === saved.current) return;
 
-        const save = () => {
+        const entry = { date, section, value };
+        const timeout = setTimeout(() => {
             saved.current = value;
-            router.post(
-                `${base}/planning-items`,
-                { date, section, value },
-                { async: true, preserveScroll: true, preserveState: true, showProgress: false },
-            );
-        };
-        const timeout = setTimeout(save, 400);
+            router.post(`${base}/planning-items`, entry, {
+                async: true,
+                preserveScroll: true,
+                preserveState: true,
+                showProgress: false,
+            });
+        }, 400);
 
         return () => {
             clearTimeout(timeout);
-            unsaved.current = saved.current === value ? null : save;
+            unsaved.current =
+                saved.current === value ? null : () => void saveWhileLeaving(`${base}/planning-items`, entry);
         };
     }, [base, date, section, value]);
 
@@ -229,6 +231,20 @@ function Entry({ date, section, initial, suggestions, recipes }: EntryProps) {
             </span>
         </>
     );
+}
+
+/**
+ * Save an entry without an Inertia visit, whose redirect back would land on the page being opened instead.
+ * `keepalive` lets the request finish even when the browser leaves the planner altogether.
+ */
+function saveWhileLeaving(url: string, entry: { date: string; section: string; value: string }) {
+    return fetch(url, {
+        method: 'POST',
+        keepalive: true,
+        redirect: 'manual',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(entry),
+    }).catch(() => {});
 }
 
 /** A section's most used values, marked when they have a recipe. The meals section also suggests the recipes never planned yet. */
