@@ -1,6 +1,7 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import { BackLink } from '../../components/BackLink';
 import { useBasePath } from '../../url';
 
 interface Recipe {
@@ -43,11 +44,9 @@ export default function Form({ recipe }: { recipe: Recipe }) {
             <Head title={editing ? 'Recept bewerken' : 'Nieuw recept'} />
 
             <main className="mx-auto flex max-w-lg flex-col gap-6 p-3">
-                <header className="flex items-center justify-between">
+                <header className="flex flex-col gap-1">
+                    <BackLink href={back}>{editing ? recipe.name : 'Recepten'}</BackLink>
                     <h1 className="text-2xl font-bold">{editing ? 'Recept bewerken' : 'Nieuw recept'}</h1>
-                    <Link href={back} className="text-sm opacity-60 hover:opacity-100">
-                        Annuleren
-                    </Link>
                 </header>
 
                 <form onSubmit={save} className="flex flex-col gap-4">

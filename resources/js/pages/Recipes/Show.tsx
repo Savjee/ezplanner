@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
+import { BackLink } from '../../components/BackLink';
 import { useBasePath } from '../../url';
 
 interface Recipe {
@@ -24,26 +25,23 @@ export default function Show({ recipe, eaten }: { recipe: Recipe; eaten: Eaten |
             <Head title={recipe.name} />
 
             <main className="mx-auto flex max-w-lg flex-col gap-6 p-3">
-                <header className="flex items-center justify-between gap-2">
-                    <Link href={`${base}/recipes`} className="text-sm opacity-60 hover:opacity-100">
-                        ← Recepten
-                    </Link>
-                    <Link
-                        href={`${base}/recipes/${recipe.id}/edit`}
-                        className="rounded-sm border border-current px-2 py-0.5 text-sm"
-                    >
-                        Bewerken
-                    </Link>
-                </header>
-
-                <div>
-                    <h1 className="text-2xl font-bold break-words">{recipe.name}</h1>
+                <header className="flex flex-col gap-1">
+                    <BackLink href={`${base}/recipes`}>Recepten</BackLink>
+                    <div className="flex items-start justify-between gap-2">
+                        <h1 className="text-2xl font-bold break-words">{recipe.name}</h1>
+                        <Link
+                            href={`${base}/recipes/${recipe.id}/edit`}
+                            className="mt-1 shrink-0 rounded-sm border border-current px-2 py-0.5 text-sm"
+                        >
+                            Bewerken
+                        </Link>
+                    </div>
                     <p className="text-sm opacity-60">
                         {eaten
                             ? `${eaten.times}× gegeten · laatst op ${day.format(new Date(`${eaten.last_on}T00:00:00`))}`
                             : 'Nog niet gegeten'}
                     </p>
-                </div>
+                </header>
 
                 <section className="flex flex-col gap-2">
                     <h2 className="border-b border-current pb-0.5">Ingrediënten</h2>

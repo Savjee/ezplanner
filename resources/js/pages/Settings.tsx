@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
+import { BackLink } from '../components/BackLink';
 import { BookIcon } from '../components/BookIcon';
 import { useBasePath } from '../url';
 
@@ -34,11 +35,9 @@ export default function Settings({ popular_meals, mcp_tokens, mcp_url }: Props) 
             <Head title="Instellingen" />
 
             <main className="mx-auto flex max-w-lg flex-col gap-6 p-3">
-                <header className="flex items-center justify-between">
+                <header className="flex flex-col gap-1">
+                    <BackLink href={`${base}/`} />
                     <h1 className="text-2xl font-bold">Instellingen</h1>
-                    <Link href={`${base}/`} className="text-sm opacity-60 hover:opacity-100">
-                        ← Terug
-                    </Link>
                 </header>
 
                 <section className="flex flex-col gap-2">

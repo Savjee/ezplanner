@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { BackLink } from '../../components/BackLink';
 import { useBasePath } from '../../url';
 
 interface Recipe {
@@ -21,11 +22,9 @@ export default function Index({ recipes }: { recipes: Recipe[] }) {
             <Head title="Recepten" />
 
             <main className="mx-auto flex max-w-lg flex-col gap-6 p-3">
-                <header className="flex items-center justify-between">
+                <header className="flex flex-col gap-1">
+                    <BackLink href={`${base}/`} />
                     <h1 className="text-2xl font-bold">Recepten</h1>
-                    <Link href={`${base}/`} className="text-sm opacity-60 hover:opacity-100">
-                        ← Terug
-                    </Link>
                 </header>
 
                 <div className="flex gap-2">
