@@ -24,9 +24,10 @@ interface Props {
     days: Day[];
     suggestions: Record<string, string[]>;
     recipes: Recipe[];
+    meals_section: string;
 }
 
-export default function Planning({ sections, days, suggestions, recipes }: Props) {
+export default function Planning({ sections, days, suggestions, recipes, meals_section }: Props) {
     const base = useBasePath();
 
     return (
@@ -74,7 +75,11 @@ export default function Planning({ sections, days, suggestions, recipes }: Props
                                     date={day.date}
                                     section={section}
                                     initial={day.values[section] ?? ''}
-                                    suggestions={withRecipes(suggestions[section] ?? [], recipes)}
+                                    suggestions={withRecipes(
+                                        suggestions[section] ?? [],
+                                        recipes,
+                                        section === meals_section,
+                                    )}
                                     recipes={recipes}
                                 />
                             </div>
@@ -103,25 +108,34 @@ function Entry({ date, section, initial, suggestions, recipes }: EntryProps) {
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(-1);
     const saved = useRef(initial);
+    const unsaved = useRef<(() => void) | null>(null);
     const base = useBasePath();
 
     const options = open ? matching(suggestions, value) : [];
     const recipe = recipeFor(recipes, value);
 
     useEffect(() => {
+        unsaved.current = null;
         if (value === saved.current) return;
 
-        const timeout = setTimeout(() => {
+        const save = () => {
             saved.current = value;
             router.post(
                 `${base}/planning-items`,
                 { date, section, value },
                 { async: true, preserveScroll: true, preserveState: true, showProgress: false },
             );
-        }, 400);
+        };
+        const timeout = setTimeout(save, 400);
 
-        return () => clearTimeout(timeout);
+        return () => {
+            clearTimeout(timeout);
+            unsaved.current = saved.current === value ? null : save;
+        };
     }, [base, date, section, value]);
+
+    // Leaving the page, such as through the recipe link, would otherwise drop what was typed in the last 400 ms...
+    useEffect(() => () => unsaved.current?.(), []);
 
     function type(text: string) {
         setValue(text);
@@ -131,7 +145,12 @@ function Entry({ date, section, initial, suggestions, recipes }: EntryProps) {
 
     function choose(suggestion: Suggestion) {
         setValue(suggestion.name);
+        close();
+    }
+
+    function close() {
         setOpen(false);
+        setActive(-1);
     }
 
     function navigate(event: KeyboardEvent) {
@@ -145,7 +164,7 @@ function Entry({ date, section, initial, suggestions, recipes }: EntryProps) {
             event.preventDefault();
             choose(options[active]);
         } else if (event.key === 'Escape') {
-            setOpen(false);
+            close();
         }
     }
 
@@ -164,7 +183,7 @@ function Entry({ date, section, initial, suggestions, recipes }: EntryProps) {
                     value={value}
                     onChange={(event) => type(event.target.value)}
                     onFocus={() => setOpen(true)}
-                    onBlur={() => setOpen(false)}
+                    onBlur={close}
                     onKeyDown={navigate}
                     className="w-full border border-neutral-400 bg-transparent px-1"
                 />
@@ -186,7 +205,7 @@ function Entry({ date, section, initial, suggestions, recipes }: EntryProps) {
                                 }}
                                 className={`flex cursor-pointer items-center justify-between gap-2 px-1.5 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${index === active ? 'bg-neutral-100 dark:bg-neutral-800' : ''}`}
                             >
-                                <span className="break-words">{suggestion.name}</span>
+                                <span className="min-w-0 wrap-anywhere">{suggestion.name}</span>
                                 {suggestion.hasRecipe && (
                                     <span className="shrink-0 opacity-50" title="Heeft een recept">
                                         <BookIcon />
@@ -212,9 +231,11 @@ function Entry({ date, section, initial, suggestions, recipes }: EntryProps) {
     );
 }
 
-/** A section's most used values, then the recipes not among them, marked when they have a recipe. */
-function withRecipes(popular: string[], recipes: Recipe[]): Suggestion[] {
+/** A section's most used values, marked when they have a recipe. The meals section also suggests the recipes never planned yet. */
+function withRecipes(popular: string[], recipes: Recipe[], isMeals: boolean): Suggestion[] {
     const suggestions = popular.map((name) => ({ name, hasRecipe: recipeFor(recipes, name) !== undefined }));
+    if (!isMeals) return suggestions;
+
     const known = new Set(popular.map(key));
 
     return suggestions.concat(

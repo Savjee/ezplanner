@@ -53,7 +53,7 @@ export default function Index({ recipes }: { recipes: Recipe[] }) {
                                     href={`${base}/recipes/${recipe.id}`}
                                     className="flex items-baseline justify-between gap-2 border-b border-neutral-200 py-2 dark:border-neutral-800"
                                 >
-                                    <span className="break-words">{recipe.name}</span>
+                                    <span className="min-w-0 wrap-anywhere">{recipe.name}</span>
                                     <span className="shrink-0 text-sm opacity-60">
                                         {recipe.ingredients} {recipe.ingredients === 1 ? 'ingrediënt' : 'ingrediënten'}{' '}
                                         · {recipe.times_eaten > 0 ? `${recipe.times_eaten}×` : 'nog niet'} gegeten

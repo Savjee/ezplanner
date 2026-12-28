@@ -53,6 +53,12 @@ pub async fn index(planner: Section<Planner>) -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "Planning",
-        props! { sections => planner.sections.clone(), days, suggestions, recipes },
+        props! {
+            sections => planner.sections.clone(),
+            meals_section => planner.meals_section.clone(),
+            days,
+            suggestions,
+            recipes,
+        },
     ))
 }

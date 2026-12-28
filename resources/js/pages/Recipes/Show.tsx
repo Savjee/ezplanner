@@ -28,7 +28,7 @@ export default function Show({ recipe, eaten }: { recipe: Recipe; eaten: Eaten |
                 <header className="flex flex-col gap-1">
                     <BackLink href={`${base}/recipes`}>Recepten</BackLink>
                     <div className="flex items-start justify-between gap-2">
-                        <h1 className="text-2xl font-bold break-words">{recipe.name}</h1>
+                        <h1 className="min-w-0 text-2xl font-bold wrap-anywhere">{recipe.name}</h1>
                         <Link
                             href={`${base}/recipes/${recipe.id}/edit`}
                             className="mt-1 shrink-0 rounded-sm border border-current px-2 py-0.5 text-sm"
@@ -52,7 +52,7 @@ export default function Show({ recipe, eaten }: { recipe: Recipe; eaten: Eaten |
                             {recipe.ingredients.map((ingredient, index) => (
                                 <li key={index} className="flex gap-2">
                                     <span className="opacity-40">–</span>
-                                    <span className="break-words">{ingredient}</span>
+                                    <span className="min-w-0 wrap-anywhere">{ingredient}</span>
                                 </li>
                             ))}
                         </ul>
@@ -62,7 +62,7 @@ export default function Show({ recipe, eaten }: { recipe: Recipe; eaten: Eaten |
                 <section className="flex flex-col gap-2">
                     <h2 className="border-b border-current pb-0.5">Bereiding</h2>
                     {recipe.steps ? (
-                        <p className="break-words whitespace-pre-line">{recipe.steps}</p>
+                        <p className="whitespace-pre-line wrap-anywhere">{recipe.steps}</p>
                     ) : (
                         <p className="text-sm opacity-60">Nog geen bereiding.</p>
                     )}
